@@ -62,7 +62,7 @@ spec:
         storageClassName: {{ .Values.StatefulSet.storageClassName }}
         resources:
           requests:
-            storage: {{ .Values.StatefulSet.storageClassName }}
+            storage: {{ .Values.StatefulSet.storage }}
 
 ---
 
