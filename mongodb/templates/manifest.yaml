@@ -39,7 +39,7 @@ spec:
     spec:
       containers:
         - name: mongodb
-          image: "{{ .Values.StatefulSet.imageURL }}: {{ .Values.StatefulSet.imageVersion }}"
+          image: "{{ .Values.StatefulSet.imageURL }}:{{ .Values.StatefulSet.imageVersion }}"
           ports:
             - containerPort: 27017
               name: mongodb
