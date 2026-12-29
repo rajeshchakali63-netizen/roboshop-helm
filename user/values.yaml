@@ -1,0 +1,15 @@
+deployment:
+  replicas: 1
+  imageURL: rajudocker45/user
+  imageVersion: 1.0.0
+  resources:
+    requests:
+      cpu: "50m"
+      memory: "128Mi"
+    limits:
+      cpu: "75m"
+      memory: "128Mi"
+hpa:
+  minReplicas: "1"
+  maxReplicas: "10"
+  avgCPU: "80"

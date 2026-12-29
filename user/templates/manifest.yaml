@@ -1,0 +1,112 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: user
+  namespace: roboshop
+data:
+  MONGO_URL: mongodb://mongodb:27017/user
+  REDIS_URL: "redis://redis:6379"
+
+---
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: user
+  namespace: roboshop
+  labels:
+    project: roboshop
+    component: user
+    tier: backend
+spec:
+  replicas: {{ .Values.deployment.replicas }}
+  selector: 
+    matchLabels: 
+      project: roboshop
+      component: user
+      tier: backend
+  template:
+    metadata:
+      labels:
+        project: roboshop
+        component: user
+        tier: backend
+    spec:
+      containers:
+      - name: user
+        image: "{{ .Values.deployment.imageURL }}:{{ .Values.deployment.imageVersion }}"
+        ports:
+        - name: liveness-port
+          containerPort: 8080
+        # below three are health checks
+        # we are giving 5 minutes to start the application
+        startupProbe:
+          httpGet:
+            path: /health
+            port: liveness-port
+          failureThreshold: 30 # if it fails for 30 times, then app is not able to start
+          periodSeconds: 10
+        # this is for restarting if something wrong
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: liveness-port
+          failureThreshold: 1
+          periodSeconds: 10
+        # this removes pod from service endpoint, if readiness is failed
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: liveness-port
+          failureThreshold: 1
+          periodSeconds: 10
+          initialDelaySeconds: 5 # after startup, it waits for 5seconds  
+        envFrom:
+        - configMapRef:
+            name: user
+        resources:
+          requests:
+            cpu: "{{ .Values.deployment.resources.requests.cpu }}"
+            memory: "{{ .Values.deployment.resources.requests.memory }}"
+          limits: 
+            cpu: "{{ .Values.deployment.resources.requests.cpu }}"
+            memory: "{{ .Values.deployment.resources.requests.memory }}"
+
+---
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: user
+  namespace: roboshop
+spec:
+  selector:
+    project: roboshop
+    component: user
+    tier: backend
+  ports:
+  - protocol: TCP
+    port: 8080  # service port
+    targetPort: 8080 # container port
+
+---
+
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: user
+  namespace: roboshop
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: user
+  minReplicas: {{ .Values.hpa.minReplicas }}
+  maxReplicas: {{ .Values.hpa.maxReplicas }}
+  metrics:
+  - type: Resource
+    resource:
+      name: cpu
+      target:
+        type: Utilization
+        averageUtilization: {{ .Values.hpa.avgCPU }}
