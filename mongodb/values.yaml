@@ -1,0 +1,6 @@
+StatefulSet:
+  replicas: 1
+  imageURL: rajudocker45/mongodb
+  imageVersion: 1.0.0
+  storageClassName: "roboshop-ebs"
+  storage: "1Gi"
